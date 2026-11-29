@@ -5,22 +5,27 @@ import bcrypt from 'bcrypt'
 import { randomUUID } from 'crypto'
 import db from './db.js' // Подключаем нашу базу
 import dotenv from 'dotenv'
-const app = express()
-app.set('trust proxy', 1);
-dotenv.config()
+const app = express();
 
+// 1. Доверяем прокси Netrun (чтобы secure куки работали)
+app.set('trust proxy', 1);
+
+// 2. Настраиваем CORS четко под твой сайт
+app.use(cors({
+  origin: 'https://kostya28x.github.io', // Только твой сайт
+  credentials: true,                    // Разрешаем куки
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], // Разрешаем все методы
+  allowedHeaders: ['Content-Type', 'Authorization'] // Разрешаем заголовки
+}));
+
+// 3. Парсеры
+app.use(express.json());
+app.use(cookieParser());
 
 
 const PORT = process.env.PORT || 8080;
 
-app.use(cors({
-  origin: [
-    'http://localhost:5173',
-    'https://kostya28x.github.io',          // <-- Твой сайт на GitHub Pages
-    'https://versta-app.de2.netrun.io'     // <-- На случай, если сайт откроют через Netrun
-  ],
-  credentials: true
-}))
+
 
 app.get('/api/v1/make-me-admin', (req, res) => {
   const sessionId = req.cookies.sessionId
@@ -66,12 +71,14 @@ app.post('/api/v1/auth/register', async (req, res) => {
     )
 
     // Ставим куку
-  res.cookie('sessionId', sessionId, {
+res.cookie('sessionId', sessionId, {
   httpOnly: true,
-  secure: true,          // Обязательно true для HTTPS
-  sameSite: 'none',      // Обязательно 'none' для разных доменов
+  secure: true,
+  sameSite: 'none',
+  path: '/',
   maxAge: 7 * 24 * 60 * 60 * 1000
 })
+
     res.json({ message: 'Регистрация успешна', user: { id: result.lastInsertRowid, name, email } })
   } catch (error) {
     console.error(error)
@@ -481,9 +488,7 @@ app.post('/api/v1/forum/threads/:threadId/posts', (req, res) => {
   }
 })
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Сервер запущен на http://0.0.0.0:${PORT}`)
-})
+
 
 // Получить избранное любого пользователя
 app.get('/api/v1/users/:userId/favorites', (req, res) => {
@@ -514,7 +519,9 @@ app.get('/api/v1/users/:userId/reviews', (req, res) => {
 })
 
 
-
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Сервер запущен на http://0.0.0.0:${PORT}`)
+})
 
 // npm start
 //Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
