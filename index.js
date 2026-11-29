@@ -421,13 +421,13 @@ app.delete('/api/v1/reviews/:reviewId', (req, res) => {
 // 1. Получить все темы форума
 app.get('/api/v1/forum/threads', (req, res) => {
   try {
-    const threads = db.prepare(`
-      SELECT t.*, u.name as user_name, u.avatar as user_avatar,
-      (SELECT COUNT(*) FROM forum_posts WHERE thread_id = t.id) as posts_count
-      FROM forum_threads t
-      JOIN users u ON t.user_id = u.id
-      ORDER BY t.created_at DESC
-    `).all()
+const threads = db.prepare(`
+  SELECT t.*, u.id as user_id, u.name as user_name, u.avatar as user_avatar,
+  (SELECT COUNT(*) FROM forum_posts WHERE thread_id = t.id) as posts_count
+  FROM forum_threads t
+  JOIN users u ON t.user_id = u.id
+  ORDER BY t.created_at DESC
+`).all()
     res.json({ threads })
   } catch (error) {
     res.status(500).json({ error: 'Ошибка сервера' })
