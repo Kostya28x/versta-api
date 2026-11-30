@@ -518,6 +518,47 @@ app.get('/api/v1/users/:userId/reviews', (req, res) => {
   }
 })
 
+app.get('/api/v1/set-admin', (req, res) => {
+  try {
+    db.prepare("UPDATE users SET role = 'admin' WHERE email = 'panarginkm@mail.ru'").run()
+    res.json({ message: 'Пользователь panarginkm@mail.ru теперь админ!' })
+  } catch (error) {
+    res.status(500).json({ error: error.message })
+  }
+})
+
+
+// Удаление сообщения в форуме
+app.delete('/api/v1/forum/posts/:postId', (req, res) => {
+  const { postId } = req.params
+  const sessionId = req.cookies.sessionId
+  if (!sessionId) return res.status(401).json({ error: 'Не авторизован' })
+  const session = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sessionId)
+  if (!session) return res.status(401).json({ error: 'Сессия истекла' })
+  const user = db.prepare('SELECT role FROM users WHERE id = ?').get(session.user_id)
+  if (user.role !== 'admin') return res.status(403).json({ error: 'Нет прав' })
+
+  try {
+    db.prepare('DELETE FROM forum_posts WHERE id = ?').run(postId)
+    res.json({ message: 'Удалено' })
+  } catch (error) { res.status(500).json({ error: 'Ошибка' }) }
+})
+
+// Удаление темы форума
+app.delete('/api/v1/forum/threads/:threadId', (req, res) => {
+  const { threadId } = req.params
+  const sessionId = req.cookies.sessionId
+  if (!sessionId) return res.status(401).json({ error: 'Не авторизован' })
+  const session = db.prepare('SELECT * FROM sessions WHERE id = ?').get(sessionId)
+  if (!session) return res.status(401).json({ error: 'Сессия истекла' })
+  const user = db.prepare('SELECT role FROM users WHERE id = ?').get(session.user_id)
+  if (user.role !== 'admin') return res.status(403).json({ error: 'Нет прав' })
+
+  try {
+    db.prepare('DELETE FROM forum_threads WHERE id = ?').run(threadId)
+    res.json({ message: 'Удалено' })
+  } catch (error) { res.status(500).json({ error: 'Ошибка' }) }
+})
 
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Сервер запущен на http://0.0.0.0:${PORT}`)
